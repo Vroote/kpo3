@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сдачи {{.AssignmentID}} · ВышBuild</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f6f0; color: #17241d; font: 16px/1.5 system-ui, sans-serif; }
+    main { width: min(1056px, calc(100% - 48px)); margin: 0 auto; padding: 54px 0; }
+    header { border-top: 4px solid #182a20; padding: 14px 0 24px; }
+    .brand { margin: 0; font-size: .9rem; font-weight: 700; }
+    .heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; }
+    h1 { margin: 12px 0 0; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.1; overflow-wrap: anywhere; }
+    a { color: #24553c; font-weight: 650; text-underline-offset: .2em; }
+    .heading a { white-space: nowrap; }
+    section { overflow-x: auto; background: white; border: 1px solid #d6ddd4; border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 14px 18px; vertical-align: top; border-bottom: 1px solid #e4e9e2; }
+    th { background: #eaf0e7; color: #304438; font-size: .875rem; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    td:first-child { min-width: 150px; overflow-wrap: anywhere; }
+    td:nth-child(2) { min-width: 145px; overflow-wrap: anywhere; }
+    td:nth-child(4) { min-width: 220px; }
+    td:last-child, time { white-space: nowrap; }
+    ul { margin: 0; padding-left: 1.25rem; }
+    .status { display: inline-block; border-radius: 99px; padding: 2px 9px; font-size: .875rem; font-weight: 700; white-space: nowrap; }
+    .passed { background: #d7eddd; color: #1c5836; }
+    .failed { background: #f9e1d7; color: #842e20; }
+    .pending { background: #fff0c7; color: #624500; }
+    .partial { margin: 0 0 12px; color: #624500; }
+    .empty { margin: 0; padding: 20px; }
+    @media (max-width: 540px) {
+      main { width: calc(100% - 32px); padding-top: 28px; }
+      .heading { display: block; }
+      .heading a { display: inline-block; margin-top: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand">ВышBuild</p>
+      <div class="heading">
+        <h1>Сдачи {{.AssignmentID}}</h1>
+        <a href="/assignments/{{.AssignmentID}}/reports">Сводка JSON</a>
+      </div>
+    </header>
+    {{if .Partial}}<p class="partial">Часть данных временно недоступна.</p>{{end}}
+    <section aria-label="Результаты проверок">
+      {{if .Reports}}
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Студент</th>
+            <th scope="col">Файл</th>
+            <th scope="col">Результат</th>
+            <th scope="col">Детали проверки</th>
+            <th scope="col">Время сдачи</th>
+            <th scope="col">Отчёт</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Reports}}
+          <tr>
+            <td>{{.Student}}</td>
+            <td>{{.Filename}}</td>
+            <td>{{if eq .Status "pending"}}<span class="status pending">Ожидает проверки</span>{{else if eq .Status "passed"}}<span class="status passed">Пройдена</span>{{else}}<span class="status failed">Не пройдена</span>{{end}}</td>
+            <td>{{if .Details}}<ul>{{range .Details}}<li>{{.}}</li>{{end}}</ul>{{end}}</td>
+            <td><time datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{formatDate .CreatedAt}}</time></td>
+            <td><a href="/submissions/{{.SubmissionID}}/report">JSON</a></td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+      {{else}}
+      <p class="empty">Сдач по этому заданию пока нет.</p>
+      {{end}}
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,318 @@
+openapi: 3.0.3
+info:
+  title: ВышBuild
+  version: 1.1.0
+  description: Приём сдач и синхронная эвристическая проверка исходников.
+servers:
+  - url: http://localhost:8080
+paths:
+  /healthz:
+    get:
+      operationId: checkGateway
+      summary: Проверить, отвечает ли Gateway
+      responses:
+        '200':
+          description: Gateway отвечает
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+  /submissions:
+    post:
+      operationId: submitAssignment
+      summary: Принять сдачу и сразу вернуть отчёт
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [student, assignment_id, file]
+              properties:
+                student:
+                  type: string
+                  minLength: 1
+                  description: Имя студента до 200 байт в UTF-8 после обрезки пробелов.
+                  example: Иван Петров
+                assignment_id:
+                  $ref: '#/components/schemas/AssignmentId'
+                file:
+                  type: string
+                  format: binary
+                  description: Исходный файл или ZIP до 10 МиБ включительно. Имя до 255 байт.
+      responses:
+        '201':
+          description: Сдача принята. Результат проверки может быть passed или failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          description: Превышен допустимый размер файла или тела запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Для загрузки нужен Content-Type multipart/form-data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Gateway не смог прочитать принятый файл или подготовить запрос на анализ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/Timeout'
+  /submissions/{submission_id}/report:
+    parameters:
+      - name: submission_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/SubmissionId'
+    get:
+      operationId: getReport
+      summary: Получить результат или состояние сдачи по идентификатору
+      responses:
+        '200':
+          description: Готовый отчёт или сохранённая сдача в состоянии pending
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Report'
+                  - $ref: '#/components/schemas/PendingSubmission'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Сдача для этого идентификатора отсутствует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/Timeout'
+  /submissions/{submission_id}/retry:
+    parameters:
+      - name: submission_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/SubmissionId'
+    post:
+      operationId: retryAnalysis
+      summary: Повторить анализ сохранённой сдачи по тому же идентификатору
+      description: >-
+        Тело запроса не требуется. Готовый отчёт возвращается по тому же ID.
+        Gateway отдаёт готовый отчёт Analyze, если Store недоступен или вернул ошибку записи копии.
+        При недоступном Store и отсутствии готового отчёта повтор возвращает 503 или 504 при таймауте.
+      responses:
+        '200':
+          description: Готовый отчёт существующей сдачи
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Сдача для этого идентификатора отсутствует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/Timeout'
+  /assignments/{assignment_id}/reports:
+    parameters:
+      - $ref: '#/components/parameters/AssignmentId'
+    get:
+      operationId: listReports
+      summary: Получить сводку по всем сохранённым сдачам задания
+      responses:
+        '200':
+          description: Сводка завершённых и ожидающих сдач. Для пустого задания reports равен [].
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentReports'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/Timeout'
+  /assignments/{assignment_id}/view:
+    parameters:
+      - $ref: '#/components/parameters/AssignmentId'
+    get:
+      operationId: viewReports
+      summary: Открыть сводку по заданию в браузере
+      responses:
+        '200':
+          description: HTML со статусами и деталями проверок
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        '504':
+          $ref: '#/components/responses/Timeout'
+components:
+  parameters:
+    AssignmentId:
+      name: assignment_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/AssignmentId'
+  responses:
+    BadRequest:
+      description: Некорректные данные запроса
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UpstreamError:
+      description: Внутренний сервис вернул ошибку или неожиданный ответ. В ответе на загрузку или повтор есть artifact_id, если Gateway подтвердил сохранение сдачи в ходе этого запроса.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unavailable:
+      description: Store или Analyze недоступен. В ответе на загрузку или повтор есть artifact_id, если Gateway подтвердил сохранение сдачи в ходе этого запроса.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Timeout:
+      description: Вышло время ожидания внутреннего сервиса. В ответе на загрузку или повтор есть artifact_id, если Gateway подтвердил сохранение сдачи в ходе этого запроса.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    AssignmentId:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{1,64}$'
+      example: hw3
+    SubmissionId:
+      type: string
+      pattern: '^[a-f0-9]{32}$'
+      example: b0abd2901ac1901d5e9526d030d7f0cc
+    AssignmentReports:
+      type: object
+      required: [assignment_id, reports]
+      properties:
+        assignment_id:
+          $ref: '#/components/schemas/AssignmentId'
+        reports:
+          type: array
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/Report'
+              - $ref: '#/components/schemas/PendingSubmission'
+        partial:
+          type: boolean
+          description: Устанавливается при недоступности одного сервиса, если доступна сводка из другого.
+    Submission:
+      type: object
+      required: [submission_id, artifact_id, student, assignment_id, filename, created_at]
+      properties:
+        submission_id:
+          $ref: '#/components/schemas/SubmissionId'
+        artifact_id:
+          $ref: '#/components/schemas/SubmissionId'
+        student:
+          type: string
+        assignment_id:
+          $ref: '#/components/schemas/AssignmentId'
+        filename:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    Report:
+      allOf:
+        - $ref: '#/components/schemas/Submission'
+        - type: object
+          required: [checked_at, status, success, details]
+          properties:
+            checked_at:
+              type: string
+              format: date-time
+            status:
+              type: string
+              enum: [passed, failed]
+            success:
+              type: boolean
+            details:
+              type: array
+              items:
+                type: string
+    PendingSubmission:
+      allOf:
+        - $ref: '#/components/schemas/Submission'
+        - type: object
+          required: [checked_at, status, success, details]
+          properties:
+            checked_at:
+              type: string
+              nullable: true
+              enum: [null]
+            status:
+              type: string
+              enum: [pending]
+            success:
+              type: boolean
+              nullable: true
+              enum: [null]
+            details:
+              type: array
+              maxItems: 0
+              items:
+                type: string
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            artifact_id:
+              $ref: '#/components/schemas/SubmissionId'

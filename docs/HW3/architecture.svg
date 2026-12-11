@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="470" viewBox="0 0 880 470" role="img" aria-labelledby="title description">
+  <title id="title">Архитектура ВышBuild</title>
+  <desc id="description">Gateway регистрирует сдачу с файлом в Store до анализа. Analyze читает файл у Store и пишет отчёт. Gateway хранит копию результата у записи сдачи и объединяет данные сервисов для сводки.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#526780"/>
+    </marker>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #152a45; text-anchor: middle; }
+      .title { font-size: 24px; font-weight: bold; }
+      .label { font-size: 16px; }
+      .detail { font-size: 16px; fill: #395371; }
+      .arrow { fill: none; stroke: #526780; stroke-width: 2; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="878" height="468" rx="20" fill="#f7faff" stroke="#d5e0ee"/>
+  <rect x="280" y="24" width="320" height="55" rx="9" fill="#ecf2fa" stroke="#bdcde3"/>
+  <text x="440" y="59" class="title">Студент / преподаватель</text>
+  <path class="arrow" d="M440 79 V123"/>
+  <text x="450" y="108" class="label" style="text-anchor:start">HTTP · сдача, сводка, повтор</text>
+  <rect x="280" y="125" width="320" height="62" rx="9" fill="#dbeaff" stroke="#8eafd9"/>
+  <text x="440" y="151" class="title">Gateway</text>
+  <text x="440" y="173" class="detail">Маршрутизация, JSON и HTML</text>
+  <path class="arrow" d="M340 187 V215 H205 V263"/>
+  <path class="arrow" d="M540 187 V215 H675 V263"/>
+  <text x="218" y="241" class="label" style="text-anchor:start">Запись и чтение сдачи</text>
+  <text x="662" y="241" class="label" style="text-anchor:end">POST /reports · чтение отчётов</text>
+  <rect x="60" y="265" width="290" height="65" rx="9" fill="#e3f3ec" stroke="#9abdae"/>
+  <rect x="530" y="265" width="290" height="65" rx="9" fill="#e3f3ec" stroke="#9abdae"/>
+  <text x="205" y="293" class="title">Store</text>
+  <text x="205" y="315" class="detail">Артефакты и данные сдач</text>
+  <text x="675" y="293" class="title">Analyze</text>
+  <text x="675" y="315" class="detail">Проверка и сохранение отчёта</text>
+  <path class="arrow" d="M530 298 H352"/>
+  <text x="440" y="282" class="label">GET /artifacts/{id}</text>
+  <path class="arrow" d="M205 330 V382"/>
+  <path class="arrow" d="M675 330 V382"/>
+  <rect x="60" y="384" width="290" height="58" rx="9" fill="#fff" stroke="#bdcde3"/>
+  <rect x="530" y="384" width="290" height="58" rx="9" fill="#fff" stroke="#bdcde3"/>
+  <text x="205" y="409" class="title">artifacts</text>
+  <text x="205" y="429" class="detail">Файлы, метаданные, копии отчётов</text>
+  <text x="675" y="409" class="title">reports</text>
+  <text x="675" y="429" class="detail">Том с исходными отчётами</text>
+</svg>

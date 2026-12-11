@@ -1,0 +1,44 @@
+name: vyshbuild
+services:
+  store:
+    build:
+      context: .
+      target: store
+    environment:
+      ADDR: ":8080"
+      DATA_DIR: /data
+    volumes:
+      - artifacts:/data
+
+  analyze:
+    build:
+      context: .
+      target: analyze
+    environment:
+      ADDR: ":8080"
+      DATA_DIR: /data
+      STORE_URL: http://store:8080
+    volumes:
+      - reports:/data
+    depends_on:
+      - store
+
+  gateway:
+    build:
+      context: .
+      target: gateway
+    environment:
+      ADDR: ":8080"
+      STORE_URL: http://store:8080
+      ANALYZE_URL: http://analyze:8080
+    tmpfs:
+      - /tmp:mode=1777
+    ports:
+      - "127.0.0.1:${VYSHBUILD_PORT:-8080}:8080"
+    depends_on:
+      - store
+      - analyze
+
+volumes:
+  artifacts:
+  reports:
